@@ -1,6 +1,6 @@
-# Ekran Kayıt
+# FrameTrail
 
-<img src="src/app-icon.png" width="80" alt="Ekran Kayıt ikonu">
+<img src="src/app-icon.png" width="80" alt="FrameTrail ikonu">
 
 Windows için Türkçe arayüzlü, yerel ekran kaydı uygulaması. C# / WinForms, .NET 8, NAudio ve FFmpeg kullanır.
 
@@ -25,9 +25,9 @@ Küçük panelin X düğmesi yalnızca paneli gizler. Kayıt devam eder; bildiri
 Windows üzerinde [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) gerekir.
 
 ```powershell
-dotnet restore src/EkranKayit.csproj
-dotnet build src/EkranKayit.csproj -c Release
-dotnet run --project src/EkranKayit.csproj -c Release
+dotnet restore src/FrameTrail.csproj
+dotnet build src/FrameTrail.csproj -c Release
+dotnet run --project src/FrameTrail.csproj -c Release
 ```
 
 Kayıt için ayrıca `gdigrab`, `libx264` ve AAC desteği olan bir Windows FFmpeg derlemesi gerekir. [FFmpeg indirme sayfasındaki](https://ffmpeg.org/download.html) Windows seçeneklerinden edinilen `ffmpeg.exe` dosyasını uygulamanın EXE dosyasının yanına koyun veya PATH'e ekleyin. Test edilen FFmpeg sürümü: 8.0.1.
@@ -38,7 +38,7 @@ Kayıt için ayrıca `gdigrab`, `libx264` ve AAC desteği olan bir Windows FFmpe
 ./scripts/publish-portable.ps1
 ```
 
-Çıktı `dist/EkranKayit-win-x64` klasöründedir. .NET çalışma zamanı bu klasöre dahildir; hedef bilgisayarda ayrıca .NET kurulmaz. FFmpeg'i yukarıdaki şekilde ayrıca ekleyin. Çalıştırmak için `EkranKayit.exe` dosyasını açın ve bütün klasörü birlikte taşıyın.
+Çıktı `dist/FrameTrail-win-x64` klasöründedir. .NET çalışma zamanı bu klasöre dahildir; hedef bilgisayarda ayrıca .NET kurulmaz. FFmpeg'i yukarıdaki şekilde ayrıca ekleyin. Çalıştırmak için `FrameTrail.exe` dosyasını açın ve bütün klasörü birlikte taşıyın.
 
 Bu depo FFmpeg ikili dosyası veya önceki kişisel taşınabilir ZIP paketini dağıtmaz. İndirilebilir bir uygulama sürümü henüz yayımlanmadı.
 
@@ -60,7 +60,7 @@ Bu bir ilk geliştirme sürümüdür. Hedef 64 bit Windows 10/11'dir; çerçeve/
 FFmpeg erişilebilirken, etkileşimli Windows masaüstünde:
 
 ```powershell
-./dist/EkranKayit-win-x64/EkranKayit.exe --test
+./dist/FrameTrail-win-x64/FrameTrail.exe --test
 ```
 
 Bu komut kısa **gerçek ekran kayıtları** ve sentetik ses üretir; sonuçları EXE'nin yanındaki `test-recordings` klasörüne yazar. Çalıştırmadan önce ekrandaki hassas içerikleri kapatın. Testler gerçek ses donanımını doğrulamaz. Başarısızlık bilgisi `test-error.txt` içindedir. Görsel test ortamı uygun değilse rapor bunu `NOT VERIFIED` olarak belirtir.

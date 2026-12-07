@@ -4,7 +4,7 @@ using NAudio.Wave;
 using NAudio.CoreAudioApi;
 using NAudio.Wave.SampleProviders;
 
-namespace EkranKayit;
+namespace FrameTrail;
 
 static class Program
 {

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace EkranKayit;
+namespace FrameTrail;
 
 static class Theme
 {
@@ -61,14 +61,14 @@ sealed class MainForm : Form
 
     public MainForm(bool shortcuts = true)
     {
-        Text = "Ekran Kayıt"; Icon = Theme.Icon; BackColor = Theme.Background; ForeColor = Theme.Text;
+        Text = "FrameTrail"; Icon = Theme.Icon; BackColor = Theme.Background; ForeColor = Theme.Text;
         Font = new Font("Segoe UI", 10); ClientSize = new Size(590, 820); MinimumSize = new Size(606, 759);
         StartPosition = FormStartPosition.CenterScreen;
         var layout = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(32, 24, 24, 24) };
         Controls.Add(layout);
         var heading = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 0, 0, 5) };
         heading.Controls.Add(new PictureBox { Image = Icon.ToBitmap(), Size = new Size(44, 44), SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 0, 12, 0) });
-        heading.Controls.Add(Theme.Label("Ekran Kayıt", 25)); layout.Controls.Add(heading);
+        heading.Controls.Add(Theme.Label("FrameTrail", 25)); layout.Controls.Add(heading);
         layout.Controls.Add(Theme.Label("Anlat. Göster. Kaydet.", 11, Theme.Muted));
         AddSection(layout, "01  KAYIT ALANI"); layout.Controls.Add(monitors);
         foreach (var s in Screen.AllScreens) monitors.Items.Add($"Ekran {monitors.Items.Count + 1}   ·   {s.Bounds.Width} × {s.Bounds.Height}{(s.Primary ? "   ·   Ana ekran" : "")}");
@@ -103,7 +103,7 @@ sealed class MainForm : Form
         open.Click += (_, _) => { try { Directory.CreateDirectory(folder); Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true }); } catch(Exception ex) { ShowError(ex); } };
         start.Click += async (_, _) => await Begin(); pause.Click += async (_, _) => await PauseResume(); stop.Click += async (_, _) => await End();
         timer.Tick += async (_, _) => { RefreshStatus(); if (recorder?.HasExited == true && !busy) await End(); };
-        tray = new NotifyIcon { Icon = Icon, Text = "Ekran Kayıt", Visible = true };
+        tray = new NotifyIcon { Icon = Icon, Text = "FrameTrail", Visible = true };
         var menu = new ContextMenuStrip(); menu.Items.Add("Kontrolleri göster", null, (_, _) => { Show(); WindowState = FormWindowState.Normal; Activate(); });
         menu.Items.Add("Duraklat / devam et", null, async (_, _) => await PauseResume());
         menu.Items.Add("Bitir ve kaydet", null, async (_, _) => await End()); tray.ContextMenuStrip = menu;
@@ -188,7 +188,7 @@ sealed class MainForm : Form
         catch (Exception ex) { ShowError(ex); }
         finally { recorder = null; busy = false; mini?.Dispose(); mini = null; SetControls(); UpdateFrame(); WindowState = FormWindowState.Normal; Show(); Activate(); }
     }
-    void ShowError(Exception ex) { WindowState = FormWindowState.Normal; Show(); status.Text = "İşlem tamamlanamadı."; MessageBox.Show(this, ex.Message, "Ekran Kayıt", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+    void ShowError(Exception ex) { WindowState = FormWindowState.Normal; Show(); status.Text = "İşlem tamamlanamadı."; MessageBox.Show(this, ex.Message, "FrameTrail", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     protected override void WndProc(ref Message m) { if (m.Msg == 0x0312) { if (m.WParam.ToInt32() == 1) _ = End(); else if (m.WParam.ToInt32() == 2) _ = PauseResume(); return; } base.WndProc(ref m); }
 }
 

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using NAudio.Wave;
 
-namespace EkranKayit;
+namespace FrameTrail;
 
 static class RecordingTests
 {

@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace EkranKayit;
+namespace FrameTrail;
 
 // Pausing closes a segment. Only active segments enter the final timeline.
 sealed class Recorder

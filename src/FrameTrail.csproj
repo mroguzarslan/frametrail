@@ -7,6 +7,8 @@
     <Nullable>enable</Nullable>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <Product>FrameTrail</Product>
+    <Title>FrameTrail</Title>
   </PropertyGroup>
   <ItemGroup><PackageReference Include="NAudio" Version="2.3.0" /></ItemGroup>
 </Project>
