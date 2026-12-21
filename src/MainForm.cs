@@ -85,8 +85,11 @@ sealed class MainForm : Form
         AddSection(layout, "02  SES KAYNAKLARI"); layout.Controls.Add(Row(mic, system));
         layout.Controls.Add(Theme.Label("Kayıt sırasında da bağımsız açıp kapatabilirsin.", 9, Theme.Muted));
         AddSection(layout, "03  KAYIT"); layout.Controls.Add(time); layout.Controls.Add(status);
-        var actions = Row(start, pause, stop, discard);
+        start.Width = pause.Width = stop.Width = discard.Width = 250;
+        var actions = Row(start, pause);
+        actions.Margin = new Padding(0, 6, 0, 0);
         layout.Controls.Add(actions);
+        layout.Controls.Add(Row(stop, discard));
         discard.Click += async (_, _) => await End(true);
         layout.Controls.Add(Theme.Label("Ctrl + Shift + F9   Duraklat / devam et", 9, Theme.Muted));
         layout.Controls.Add(Theme.Label("Ctrl + Shift + F10   Bitir ve kaydet", 9, Theme.Muted));
@@ -126,7 +129,7 @@ sealed class MainForm : Form
     }
     Screen SelectedScreen => Screen.AllScreens[Math.Clamp(monitors.SelectedIndex, 0, Screen.AllScreens.Length - 1)];
     Rectangle BoundsToRecord => area ?? SelectedScreen.Bounds;
-    static void AddSection(FlowLayoutPanel p, string text) { var l = Theme.Label(text, 9, Theme.Accent); l.Margin = new Padding(0, 20, 0, 10); p.Controls.Add(l); }
+    static void AddSection(FlowLayoutPanel p, string text) { var l = Theme.Label(text, 9, Theme.Accent); l.Margin = new Padding(0, 10, 0, 6); p.Controls.Add(l); }
     static FlowLayoutPanel Row(params Control[] controls) { var p = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 10, 0, 10) }; p.Controls.AddRange(controls); return p; }
     void UpdateArea() { var b = BoundsToRecord; selection.Text = $"{(area.HasValue ? "Seçili alan" : "Tam ekran")}   /   {b.Width} × {b.Height} px"; UpdateFrame(); }
     void UpdateFrame()
@@ -139,8 +142,8 @@ sealed class MainForm : Form
     {
         var idle = recorder == null && !busy;
         foreach (var c in new Control[] { monitors, region, full, folderButton, start }) c.Enabled = idle;
-        start.Visible = recorder == null;
-        discard.Visible = recorder != null;
+
+
         pause.Enabled = discard.Enabled = stop.Enabled = recorder != null && !busy;
         mic.Enabled = system.Enabled = !busy;
     }
