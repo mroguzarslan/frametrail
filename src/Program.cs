@@ -8,9 +8,13 @@ namespace FrameTrail;
 
 static class Program
 {
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+
     [STAThread]
     static void Main(string[] args)
     {
+        SetCurrentProcessExplicitAppUserModelID("mroguzarslan.FrameTrail.Desktop");
         ApplicationConfiguration.Initialize();
         if (args.Contains("--render-ui"))
         {

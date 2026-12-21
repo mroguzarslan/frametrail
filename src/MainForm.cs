@@ -24,7 +24,9 @@ static class Theme
     };
     public static Label Label(string text, int size = 10, Color? color = null) => new()
     { Text = text, AutoSize = true, ForeColor = color ?? Text, Font = new Font("Segoe UI", size), Margin = new Padding(0, 0, 0, 10) };
-    public static Icon Icon => System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
+    static readonly Stream iconData = typeof(Theme).Assembly.GetManifestResourceStream("Recorder.ico")!;
+    public static Icon Icon { get; } = new Icon(iconData, 32, 32);
+    public static Icon SmallIcon { get; } = new Icon(Icon, 16, 16);
 }
 
 sealed class FlatButton : Button
@@ -59,6 +61,17 @@ sealed class MainForm : Form
     bool busy, syncing, shortcutAttempted;
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint modifiers, uint key);
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    static extern IntPtr SendMessage(IntPtr hwnd, uint message, IntPtr kind, IntPtr icon);
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        // Supply both sizes again whenever Windows recreates the window.
+        SendMessage(Handle, 0x80, 1, Theme.Icon.Handle);
+        SendMessage(Handle, 0x80, 0, Theme.SmallIcon.Handle);
+    }
 
     public MainForm(bool shortcuts = true)
     {
