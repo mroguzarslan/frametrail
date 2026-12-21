@@ -41,7 +41,7 @@ sealed class FlatButton : Button
 sealed class MainForm : Form
 {
     readonly ComboBox monitors = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 520, FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Text };
-    readonly CheckBox mic = Theme.Toggle("Mikrofon · Kapalı"), system = Theme.Toggle("Bilgisayar sesi · Açık");
+    readonly CheckBox mic = Theme.Toggle("Mikrofon · Kapalı"), system = Theme.Toggle("Bilgisayar sesi · Kapalı");
     readonly Button region = Theme.Button("Alan seç", 165), full = Theme.Button("Tam ekran", 165),
         start = Theme.Button("●  Kaydı başlat", 180, true), pause = Theme.Button("Ⅱ  Duraklat", 155), stop = Theme.Button("■  Bitir ve kaydet", 165),
         folderButton = Theme.Button("Klasörü değiştir", 165), open = Theme.Button("Kayıtları aç", 165);
@@ -51,7 +51,8 @@ sealed class MainForm : Form
     readonly System.Windows.Forms.Timer timer = new() { Interval = 250 };
     readonly NotifyIcon tray;
     RecordingFrame? frame;
-    MiniControls? mini;
+    readonly Button discard = Theme.Button("Bitir ve iptal et", 165);
+    [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
     string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Ekran Kayıtları");
     Rectangle? area;
     Recorder? recorder;
@@ -84,11 +85,13 @@ sealed class MainForm : Form
         AddSection(layout, "02  SES KAYNAKLARI"); layout.Controls.Add(Row(mic, system));
         layout.Controls.Add(Theme.Label("Kayıt sırasında da bağımsız açıp kapatabilirsin.", 9, Theme.Muted));
         AddSection(layout, "03  KAYIT"); layout.Controls.Add(time); layout.Controls.Add(status);
-        layout.Controls.Add(Row(start, pause, stop));
+        var actions = Row(start, pause, stop, discard);
+        layout.Controls.Add(actions);
+        discard.Click += async (_, _) => await End(true);
         layout.Controls.Add(Theme.Label("Ctrl + Shift + F9   Duraklat / devam et", 9, Theme.Muted));
         layout.Controls.Add(Theme.Label("Ctrl + Shift + F10   Bitir ve kaydet", 9, Theme.Muted));
         layout.Controls.Add(Row(folderButton, open)); destination.MaximumSize = new Size(520, 0); destination.Text = folder; layout.Controls.Add(destination);
-        system.Checked = true;
+        discard.ForeColor = Theme.Red;
         mic.CheckedChanged += (_, _) => AudioChanged(true, mic.Checked);
         system.CheckedChanged += (_, _) => AudioChanged(false, system.Checked);
         full.Click += (_, _) => { area = null; UpdateArea(); };
@@ -106,10 +109,13 @@ sealed class MainForm : Form
         tray = new NotifyIcon { Icon = Icon, Text = "FrameTrail", Visible = true };
         var menu = new ContextMenuStrip(); menu.Items.Add("Kontrolleri göster", null, (_, _) => { Show(); WindowState = FormWindowState.Normal; Activate(); });
         menu.Items.Add("Duraklat / devam et", null, async (_, _) => await PauseResume());
+        menu.Items.Add("Bitir ve iptal et", null, async (_, _) => await End(true));
         menu.Items.Add("Bitir ve kaydet", null, async (_, _) => await End()); tray.ContextMenuStrip = menu;
         tray.DoubleClick += (_, _) => { Show(); WindowState = FormWindowState.Normal; Activate(); };
-        FormClosing += async (_, e) => { if (busy) { e.Cancel = true; return; } if (recorder != null) { e.Cancel = true; await End(); Close(); } };
-        FormClosed += (_, _) => { timer.Dispose(); tray.Dispose(); frame?.Dispose(); mini?.Dispose(); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); };
+        FormClosing += async (_, e) => { if (busy) { e.Cancel = true; return; } if (recorder != null) { e.Cancel = true;
+            var choice = MessageBox.Show(this, "Kayıt kaydedilsin mi? Hayır seçeneği bu kaydı siler.", "Kaydı bitir", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            if (choice != DialogResult.Cancel && !busy) { await End(choice == DialogResult.No, true); if (recorder == null) Close(); } } };
+        FormClosed += (_, _) => { timer.Dispose(); tray.Dispose(); frame?.Dispose();  UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); };
         Shown += (_, _) => {
             if (!shortcuts || shortcutAttempted) return;
             shortcutAttempted = true;
@@ -133,9 +139,10 @@ sealed class MainForm : Form
     {
         var idle = recorder == null && !busy;
         foreach (var c in new Control[] { monitors, region, full, folderButton, start }) c.Enabled = idle;
-        pause.Enabled = stop.Enabled = recorder != null && !busy;
+        start.Visible = recorder == null;
+        discard.Visible = recorder != null;
+        pause.Enabled = discard.Enabled = stop.Enabled = recorder != null && !busy;
         mic.Enabled = system.Enabled = !busy;
-        mini?.SetState(recorder?.IsPaused == true, busy, mic.Checked, system.Checked);
     }
     void AudioChanged(bool isMic, bool enabled)
     {
@@ -151,8 +158,8 @@ sealed class MainForm : Form
         time.Text = recorder.Elapsed.ToString(@"hh\:mm\:ss");
         if (!busy) { status.Text = recorder.IsPaused ? "Ⅱ  Duraklatıldı · Bekleme süresi kayda eklenmez" : "●  Kaydediliyor"; status.ForeColor = recorder.IsPaused ? Theme.Amber : Theme.Red; }
         pause.Text = recorder.IsPaused ? "▶  Devam et" : "Ⅱ  Duraklat";
-        mini?.SetTime(time.Text);
     }
+    internal bool ExcludeFromCapture() => SetWindowDisplayAffinity(Handle, 0x11);
     async Task Begin()
     {
         if (busy || recorder != null) return; busy = true; SetControls(); UpdateFrame();
@@ -160,16 +167,26 @@ sealed class MainForm : Form
         {
             Directory.CreateDirectory(folder);
             var output = Path.Combine(folder, $"Kayit-{DateTime.Now:yyyy-MM-dd-HH-mm-ss}-{Guid.NewGuid().ToString("N")[..4]}.mp4");
-            for (int i = 3; i > 0; i--) { status.Text = $"{i} saniye sonra başlıyor…"; await Task.Delay(1000); }
-            WindowState = FormWindowState.Minimized;
-            recorder = new Recorder(); await recorder.Start(BoundsToRecord, mic.Checked, system.Checked, output);
-            mini = new MiniControls();
-            mini.PauseRequested += async () => await PauseResume(); mini.StopRequested += async () => await End();
-            mini.MicChanged += value => { mic.Checked = value; }; mini.SystemChanged += value => { system.Checked = value; };
-            mini.PlaceNear(BoundsToRecord, SelectedScreen.WorkingArea); mini.Show(); timer.Start(); UpdateFrame();
+            var target = BoundsToRecord;
+            time.Text = "00:00:00";
+            using (var overlay = new Countdown(target))
+            {
+                overlay.Show();
+                for (int i = 3; i > 0; i--)
+                {
+                    overlay.Number(i);
+                    status.Text = $"{i} saniye sonra başlıyor…";
+                    await Task.Delay(1000);
+                }
+            }
+            if (Bounds.IntersectsWith(target) && !ExcludeFromCapture())
+                WindowState = FormWindowState.Minimized;
+            await Task.Delay(150);
+            recorder = new Recorder(); await recorder.Start(target, mic.Checked, system.Checked, output);
+            timer.Start(); UpdateFrame();
         }
-        catch (Exception ex) { recorder = null; ShowError(ex); UpdateFrame(); }
-        finally { busy = false; SetControls(); RefreshStatus(); }
+        catch (Exception ex) { recorder = null; SetWindowDisplayAffinity(Handle, 0); ShowError(ex); }
+        finally { busy = false; SetControls(); RefreshStatus(); if (recorder == null) UpdateFrame(); }
     }
     async Task PauseResume()
     {
@@ -179,14 +196,17 @@ sealed class MainForm : Form
         catch (Exception ex) { ShowError(ex); }
         finally { busy = false; UpdateFrame(); SetControls(); RefreshStatus(); }
     }
-    async Task End()
+    async Task End(bool cancel = false, bool confirmed = false)
     {
         if (busy || recorder == null) return;
-        busy = true; SetControls(); timer.Stop(); status.Text = "MP4 hazırlanıyor…"; mini?.Hide(); frame?.Hide();
+        busy = true; SetControls();
+        if (cancel && !confirmed && MessageBox.Show(this, "Bu kaydın tüm bölümleri silinsin mi?", "Kaydı iptal et", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+        { busy = false; SetControls(); return; }
+        timer.Stop(); status.Text = cancel ? "İptal ediliyor…" : "MP4 hazırlanıyor…";  frame?.Hide();
         var r = recorder;
-        try { await r.Stop(); status.Text = "Kaydedildi · " + Path.GetFileName(r.Output); status.ForeColor = Theme.Accent; }
+        try { if (cancel) { await r.Discard(); status.Text = "Kayıt iptal edildi."; time.Text = "00:00:00"; return; } await r.Stop(); status.Text = "Kaydedildi · " + Path.GetFileName(r.Output); status.ForeColor = Theme.Accent; }
         catch (Exception ex) { ShowError(ex); }
-        finally { recorder = null; busy = false; mini?.Dispose(); mini = null; SetControls(); UpdateFrame(); WindowState = FormWindowState.Normal; Show(); Activate(); }
+        finally { recorder = null; busy = false; SetWindowDisplayAffinity(Handle, 0); pause.Text = "Ⅱ Duraklat"; SetControls(); UpdateFrame(); WindowState = FormWindowState.Normal; Show(); Activate(); }
     }
     void ShowError(Exception ex) { WindowState = FormWindowState.Normal; Show(); status.Text = "İşlem tamamlanamadı."; MessageBox.Show(this, ex.Message, "FrameTrail", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     protected override void WndProc(ref Message m) { if (m.Msg == 0x0312) { if (m.WParam.ToInt32() == 1) _ = End(); else if (m.WParam.ToInt32() == 2) _ = PauseResume(); return; } base.WndProc(ref m); }
@@ -209,42 +229,22 @@ sealed class RecordingFrame : Form
     }
 }
 
-sealed class MiniControls : Form
+sealed class Countdown : Form
 {
-    readonly Label clock = Theme.Label("00:00:00", 16);
-    readonly Button pause = Theme.Button("Ⅱ Duraklat", 120), stop = Theme.Button("■ Bitir", 90);
-    readonly CheckBox mic = Theme.Toggle("Mikrofon"), system = Theme.Toggle("Sistem sesi");
-    bool syncing;
-    public event Action? PauseRequested, StopRequested;
-    public event Action<bool>? MicChanged, SystemChanged;
-    [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr h, uint affinity);
-    public MiniControls()
+    protected override bool ShowWithoutActivation => true;
+    readonly Label digit = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Accent };
+    public Countdown(Rectangle target)
     {
-        Text = "Kayıt kontrolleri"; Icon = Theme.Icon; TopMost = true; ShowInTaskbar = false;
-        FormBorderStyle = FormBorderStyle.FixedToolWindow; StartPosition = FormStartPosition.Manual;
-        BackColor = Theme.Background; ForeColor = Theme.Text; Font = new Font("Segoe UI", 9); ClientSize = new Size(610, 62);
-        var row = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(10), WrapContents = false };
-        clock.AutoSize = false; clock.Size = new Size(110, 40); clock.TextAlign = ContentAlignment.MiddleCenter;
-        mic.Width = 95; system.Width = 100; mic.Height = system.Height = 42;
-        row.Controls.AddRange(new Control[] { clock, pause, mic, system, stop }); Controls.Add(row);
-        pause.Click += (_, _) => PauseRequested?.Invoke(); stop.Click += (_, _) => StopRequested?.Invoke();
-        mic.CheckedChanged += (_, _) => { if (!syncing) MicChanged?.Invoke(mic.Checked); };
-        system.CheckedChanged += (_, _) => { if (!syncing) SystemChanged?.Invoke(system.Checked); };
-        FormClosing += (_, e) => { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } };
-        Shown += (_, _) => SetWindowDisplayAffinity(Handle, 0x11);
+        AutoScaleMode = AutoScaleMode.None;
+        FormBorderStyle = FormBorderStyle.None;
+        StartPosition = FormStartPosition.Manual;
+        TopMost = true; ShowInTaskbar = false; BackColor = Theme.Background;
+        int size = Math.Clamp(Math.Min(target.Width, target.Height) * 2 / 3, 80, 340);
+        Bounds = new Rectangle(target.Left + (target.Width-size)/2, target.Top + (target.Height-size)/2, size, size);
+        using var circle = new System.Drawing.Drawing2D.GraphicsPath();
+        circle.AddEllipse(ClientRectangle); Region = new Region(circle);
+        digit.Font = new Font("Segoe UI", size * .62f, FontStyle.Bold, GraphicsUnit.Pixel);
+        Controls.Add(digit);
     }
-    public void SetTime(string value) => clock.Text = value;
-    public void SetState(bool paused, bool busy, bool microphone, bool speaker)
-    {
-        syncing = true; mic.Checked = microphone; system.Checked = speaker; syncing = false;
-        mic.Text = microphone ? "Mik · Açık" : "Mik · Kapalı"; system.Text = speaker ? "Ses · Açık" : "Ses · Kapalı";
-        pause.Text = paused ? "▶ Devam et" : "Ⅱ Duraklat"; clock.ForeColor = paused ? Theme.Amber : Theme.Red;
-        pause.Enabled = stop.Enabled = mic.Enabled = system.Enabled = !busy;
-    }
-    public void PlaceNear(Rectangle area, Rectangle screen)
-    {
-        var x = Math.Clamp(area.Left, screen.Left, Math.Max(screen.Left, screen.Right - Width));
-        var y = area.Bottom + Height + 10 <= screen.Bottom ? area.Bottom + 10 : area.Top - Height - 10 >= screen.Top ? area.Top - Height - 10 : screen.Top + 12;
-        Location = new Point(x, y);
-    }
+    public void Number(int n) { digit.Text = n.ToString(); Refresh(); }
 }

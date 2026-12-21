@@ -48,6 +48,18 @@ sealed class Recorder
         try { await closing.Stop(); segments.Add(closing.Output); }
         catch (Exception ex) { failure = ex; throw; }
     }
+    public async Task Discard()
+    {
+        elapsed.Stop();
+        var active = current;
+        current = null;
+        if (active != null) await active.Abort();
+        if (Path.GetDirectoryName(working) != Path.GetDirectoryName(Output) ||
+            !Path.GetFileName(working).StartsWith(".oturum-") ||
+            !Guid.TryParseExact(Path.GetFileName(working).Substring(8), "N", out _))
+            throw new InvalidOperationException("Oturum klasörü doğrulanamadı.");
+        for (int attempt = 0; ; attempt++) { try { Directory.Delete(working, true); break; } catch (IOException) when (attempt < 10) { await Task.Delay(150); } }
+    }
     public async Task Stop()
     {
         await Pause();
@@ -66,6 +78,6 @@ sealed class Recorder
             if (merge.ExitCode != 0) throw new Exception("Bölümler birleştirilemedi. Kayıtlar korunuyor: " + working);
             File.Move(result, Output);
         }
-        Directory.Delete(working, true);
+        for (int attempt = 0; ; attempt++) { try { Directory.Delete(working, true); break; } catch (IOException) when (attempt < 10) { await Task.Delay(150); } }
     }
 }

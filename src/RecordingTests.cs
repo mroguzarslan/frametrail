@@ -38,7 +38,8 @@ static class RecordingTests
             }
             using var frame = new RecordingFrame(area, Theme.Red); frame.Show();
             if (frame.Bounds != area) throw new Exception("Frame bounds do not match selected screen");
-            using var mini = new MiniControls(); mini.Location = new Point(area.X + 10, area.Y + 60); mini.Show();
+            using var main = new MainForm(false) { StartPosition = FormStartPosition.Manual, Location = new Point(area.X + 10, area.Y + 60) };
+            main.Show(); main.ExcludeFromCapture();
             await Task.Delay(500);
             var file = Path.Combine(folder, $"frame-screen-{++index}.png");
             using var grab = CaptureSegment.Launch(new[] { "-hide_banner", "-y", "-f", "gdigrab", "-framerate", "1", "-offset_x", area.X.ToString(), "-offset_y", area.Y.ToString(), "-video_size", "640x240", "-draw_mouse", "0", "-i", "desktop", "-frames:v", "1", file });

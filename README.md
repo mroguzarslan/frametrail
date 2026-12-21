@@ -10,7 +10,9 @@ Windows için Türkçe arayüzlü, yerel ekran kaydı uygulaması. C# / WinForms
 - Duraklatma ve devam etme; bekleme süresi son videoya eklenmez.
 - Mikrofon ve bilgisayar sesini kayıt sırasında bağımsız açıp kapatma.
 - Seçili alanı gösteren çerçeve: hazırken turkuaz, kayıtta kırmızı, duraklatıldığında sarı.
-- Taşınabilir küçük kontrol paneli ve bildirim alanı menüsü.
+- Kayıt alanının ortasında büyük 3–2–1 geri sayımı.
+- Kayıt boyunca ana pencereden kontrol. İkinci monitördeki pencere yerinde kalır.
+- **Bitir ve iptal et** ile onaydan sonra geçerli oturumun tüm bölümlerini silme.
 - Kayıt klasörü seçimi; varsayılan hedef kullanıcının Videolar klasörüdür.
 
 | Kısayol | İşlem |
@@ -18,7 +20,7 @@ Windows için Türkçe arayüzlü, yerel ekran kaydı uygulaması. C# / WinForms
 | Ctrl + Shift + F9 | Duraklat / devam et |
 | Ctrl + Shift + F10 | Bitir ve kaydet |
 
-Küçük panelin X düğmesi yalnızca paneli gizler. Kayıt devam eder; bildirim alanından veya kısayoldan bitirilebilir.
+Uygulama açıldığında iki ses kaynağı da kapalıdır. Kayıt sırasında pencereyi kapatırsanız kaydetmeyi, kaydı silmeyi veya kayda dönmeyi seçebilirsiniz. Ana pencere kayıt alanıyla çakışırsa Windows üzerinden kayıttan gizlenir. Bu işlem başarısız olursa pencere küçültülür.
 
 ## Derleme ve çalıştırma
 
@@ -44,10 +46,10 @@ Bu depo FFmpeg ikili dosyası veya önceki kişisel taşınabilir ZIP paketini d
 
 ## Durum ve sınırlamalar
 
-Bu bir ilk geliştirme sürümüdür. Hedef 64 bit Windows 10/11'dir; çerçeve/paneli kayıttan hariç tutma Windows 10 2004 veya üzerini gerektirir.
+Bu bir ilk geliştirme sürümüdür. Hedef 64 bit Windows 10/11'dir; çerçeveyi ve ana pencereyi kayıttan hariç tutma Windows 10 2004 veya üzerini gerektirir.
 
 - Kontrollü test sesleriyle aç/kapat, sessizlik örnekleri, duraklatma, devam, duraklatılmışken bitirme ve MP4 birleştirme test edildi.
-- Geliştirme bilgisayarında iki monitörde çerçeve ve panelin kayda yansımadığı doğrulandı.
+- Geliştirme bilgisayarında iki monitörde çerçevenin kayda yansımadığı doğrulandı.
 - Gerçek mikrofon ve bilgisayar sesiyle uçtan uca son test tamamlanamadı; test ortamında ses cihazları `E_HANDLE` hatası verdi.
 - Uzun kayıtlar, farklı DPI ayarları ve farklı ses sürücüleri için ek doğrulama gerekir.
 - Windows'un varsayılan ses cihazları kullanılır. Cihazı kayıt ortasında değiştirmeyin.

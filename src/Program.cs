@@ -20,9 +20,6 @@ static class Program
             form.DrawToBitmap(bitmap, form.ClientRectangle with { Width = form.Width, Height = form.Height });
             bitmap.Save(Path.Combine(AppContext.BaseDirectory, "ui-preview.png"));
             form.Close();
-            using var mini = new MiniControls(); mini.SetState(false, false, true, false); mini.Show(); Application.DoEvents(); mini.Refresh();
-            using var bar = new Bitmap(mini.Width, mini.Height); mini.DrawToBitmap(bar, new Rectangle(Point.Empty, mini.Size));
-            bar.Save(Path.Combine(AppContext.BaseDirectory, "controls-preview.png"));
             return;
         }
         if (args.Contains("--test"))
@@ -167,6 +164,19 @@ sealed class CaptureSegment
             silence?.Dispose(); silence = null;
             if (video != null) { if (!video.HasExited) video.Kill(true); await video.WaitForExitAsync(); video.Dispose(); video = null; }
             throw;
+        }
+    }
+    public async Task Abort()
+    {
+        try
+        {
+            if (video != null && !video.HasExited) { try { await video.StandardInput.WriteLineAsync("q"); await video.StandardInput.FlushAsync(); await video.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5)); } catch { if (!video.HasExited) video.Kill(); await video.WaitForExitAsync(); } }
+        }
+        finally
+        {
+            video?.Dispose(); video = null;
+            try { await Task.WhenAll(tracks.Select(t => t.Stop())); }
+            finally { silence?.Dispose(); }
         }
     }
     public void SetAudio(bool isMic, bool enabled)
