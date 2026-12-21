@@ -9,7 +9,7 @@ Windows için Türkçe arayüzlü, yerel ekran kaydı uygulaması. C# / WinForms
 - Monitörün tamamını veya fareyle seçilen alanı MP4 olarak kaydetme.
 - Duraklatma ve devam etme; bekleme süresi son videoya eklenmez.
 - Mikrofon ve bilgisayar sesini kayıt sırasında bağımsız açıp kapatma.
-- Seçili alanı gösteren çerçeve: hazırken turkuaz, kayıtta kırmızı, duraklatıldığında sarı.
+- Seçimin dışına çizilen çerçeve (tam ekranda gizlenir): hazırken turkuaz, kayıtta kırmızı, duraklatıldığında sarı.
 - Kayıt alanının ortasında büyük 3–2–1 geri sayımı.
 - Kayıt boyunca ana pencereden kontrol. İkinci monitördeki pencere yerinde kalır.
 - **Bitir ve iptal et** ile onaydan sonra geçerli oturumun tüm bölümlerini silme.
@@ -46,7 +46,7 @@ Bu depo FFmpeg ikili dosyası veya önceki kişisel taşınabilir ZIP paketini d
 
 ## Durum ve sınırlamalar
 
-Bu bir ilk geliştirme sürümüdür. Hedef 64 bit Windows 10/11'dir; çerçeveyi ve ana pencereyi kayıttan hariç tutma Windows 10 2004 veya üzerini gerektirir.
+Bu bir ilk geliştirme sürümüdür. Hedef 64 bit Windows 10/11'dir; ana pencereyi kayıttan hariç tutma Windows 10 2004 veya üzerini gerektirir.
 
 - Kontrollü test sesleriyle aç/kapat, sessizlik örnekleri, duraklatma, devam, duraklatılmışken bitirme ve MP4 birleştirme test edildi.
 - Geliştirme bilgisayarında iki monitörde çerçevenin kayda yansımadığı doğrulandı.

@@ -149,6 +149,7 @@ sealed class MainForm : Form
     {
         frame?.Dispose(); frame = null;
         if (!showFrame.Checked || (!area.HasValue && recorder == null && !busy)) return;
+        if (BoundsToRecord == SelectedScreen.Bounds) return;
         frame = new RecordingFrame(BoundsToRecord, recorder == null ? Theme.Accent : recorder.IsPaused ? Theme.Amber : Theme.Red); frame.Show();
     }
     void SetControls()
@@ -230,25 +231,27 @@ sealed class MainForm : Form
 
 sealed class RecordingFrame : Form
 {
-    [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
     protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x20 | 0x80; return p; } }
     public RecordingFrame(Rectangle area, Color color)
     {
         Text = "Kayıt alanı çerçevesi"; AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; ShowInTaskbar = false; TopMost = true;
-        // A hollow window never intercepts clicks inside the recording area.
-        Bounds = area; BackColor = color;
-        var ring = new Region(new Rectangle(0, 0, area.Width, area.Height));
-        ring.Exclude(new Rectangle(3, 3, Math.Max(0, area.Width - 6), Math.Max(0, area.Height - 6))); Region = ring;
-        Shown += (_, _) => SetWindowDisplayAffinity(Handle, 0x11);
+        // Clip the outer border to this monitor. Never paint a captured pixel.
+        var outer = Rectangle.Intersect(Rectangle.Inflate(area, 3, 3), Screen.FromRectangle(area).Bounds);
+        Bounds = outer;
+        BackColor = color;
+        var ring = new Region(ClientRectangle);
+        ring.Exclude(new Rectangle(area.X - outer.X, area.Y - outer.Y, area.Width, area.Height));
+        Region = ring;
+        Shown += (_, _) => { if (Bounds != outer) Hide(); };
     }
 }
 
 sealed class Countdown : Form
 {
     protected override bool ShowWithoutActivation => true;
-    readonly Label digit = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Accent };
+    int number = 3;
     public Countdown(Rectangle target)
     {
         AutoScaleMode = AutoScaleMode.None;
@@ -259,8 +262,21 @@ sealed class Countdown : Form
         Bounds = new Rectangle(target.Left + (target.Width-size)/2, target.Top + (target.Height-size)/2, size, size);
         using var circle = new System.Drawing.Drawing2D.GraphicsPath();
         circle.AddEllipse(ClientRectangle); Region = new Region(circle);
-        digit.Font = new Font("Segoe UI", size * .62f, FontStyle.Bold, GraphicsUnit.Pixel);
-        Controls.Add(digit);
+        DoubleBuffered = true;
     }
-    public void Number(int n) { digit.Text = n.ToString(); Refresh(); }
+    public void Number(int n) { number = n; Refresh(); }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        using var glyph = new System.Drawing.Drawing2D.GraphicsPath();
+        using var family = new FontFamily("Segoe UI");
+        glyph.AddString(number.ToString(), family, (int)FontStyle.Bold, ClientSize.Height * .62f,
+            PointF.Empty, StringFormat.GenericTypographic);
+        var ink = glyph.GetBounds();
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        e.Graphics.TranslateTransform((ClientSize.Width - ink.Width) / 2 - ink.Left,
+            (ClientSize.Height - ink.Height) / 2 - ink.Top);
+        using var brush = new SolidBrush(Theme.Accent);
+        e.Graphics.FillPath(brush, glyph);
+    }
 }

@@ -37,7 +37,7 @@ static class RecordingTests
                 if (c.R != 20 || c.G != 40 || c.B != 60) return "NOT VERIFIED: overlay capture exclusion; test windows are not visible on the captured desktop in this execution environment.";
             }
             using var frame = new RecordingFrame(area, Theme.Red); frame.Show();
-            if (frame.Bounds != area) throw new Exception("Frame bounds do not match selected screen");
+            if (!frame.Bounds.Contains(area) || frame.Region!.IsVisible(frame.RectangleToClient(area))) throw new Exception("Frame bounds do not match selected screen");
             using var main = new MainForm(false) { StartPosition = FormStartPosition.Manual, Location = new Point(area.X + 10, area.Y + 60) };
             main.Show(); main.ExcludeFromCapture();
             await Task.Delay(500);

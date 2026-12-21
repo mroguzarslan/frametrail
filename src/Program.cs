@@ -24,6 +24,14 @@ static class Program
             form.DrawToBitmap(bitmap, form.ClientRectangle with { Width = form.Width, Height = form.Height });
             bitmap.Save(Path.Combine(AppContext.BaseDirectory, "ui-preview.png"));
             form.Close();
+            using var countdown = new Countdown(new Rectangle(0, 0, 1000, 600));
+            for (int n = 3; n > 0; n--)
+            {
+                countdown.Number(n);
+                using var preview = new Bitmap(countdown.Width, countdown.Height);
+                countdown.DrawToBitmap(preview, countdown.ClientRectangle);
+                preview.Save(Path.Combine(AppContext.BaseDirectory, $"countdown-{n}.png"));
+            }
             return;
         }
         if (args.Contains("--test"))
@@ -82,13 +90,13 @@ sealed class RegionPicker : Form
     public RegionPicker(Rectangle bounds)
     {
         FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Bounds = bounds;
-        Text = "Kayıt alanını seç"; BackColor = Color.Black; Opacity = .35; TopMost = true; DoubleBuffered = true; Cursor = Cursors.Cross; KeyPreview = true;
+        Text = "Kayıt alanını seç"; BackColor = Color.Black; Opacity = .5; TransparencyKey = Color.Magenta; TopMost = true; DoubleBuffered = true; Cursor = Cursors.Cross; KeyPreview = true;
         KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) { DialogResult = DialogResult.Cancel; Close(); } };
         MouseDown += (_, e) => { if (e.Button != MouseButtons.Left) return; anchor = e.Location; dragging = true; Capture = true; };
         MouseMove += (_, e) => { if (!dragging) return; rect = Rectangle.FromLTRB(Math.Min(anchor.X, e.X), Math.Min(anchor.Y, e.Y), Math.Max(anchor.X, e.X), Math.Max(anchor.Y, e.Y)); rect.Intersect(ClientRectangle); Invalidate(); };
         MouseUp += (_, _) => { if (!dragging) return; dragging = false; Capture = false; if (rect.Width < 16 || rect.Height < 16) return; Selected = new Rectangle(PointToScreen(rect.Location), rect.Size); DialogResult = DialogResult.OK; Close(); };
     }
-    protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); using var pen = new Pen(Color.Cyan, 3); e.Graphics.DrawRectangle(pen, rect); e.Graphics.DrawString("Kaydedilecek alanı çiz • İptal: Esc", Font, Brushes.White, 25, 25); }
+    protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); using var pen = new Pen(Color.Cyan, 3); if (rect.Width > 0 && rect.Height > 0) { e.Graphics.DrawRectangle(pen, Rectangle.Inflate(rect, 2, 2)); e.Graphics.FillRectangle(Brushes.Magenta, rect); } else e.Graphics.DrawString("Kaydedilecek alanı çiz • İptal: Esc", Font, Brushes.White, 25, 25); }
 }
 
 
